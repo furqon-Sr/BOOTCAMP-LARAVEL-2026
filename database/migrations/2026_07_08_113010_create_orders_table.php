@@ -15,6 +15,7 @@ return new class extends Migration
             $table->id();
             $table->string('order_code')->unique();
             $table->string('customer_name');
+            $table->string('customer_email')->nullable();
             $table->integer('table_number');
             $table->integer('subtotal');
             $table->integer('tax');

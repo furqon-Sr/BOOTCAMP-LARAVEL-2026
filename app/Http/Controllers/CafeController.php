@@ -1,11 +1,15 @@
 <?php
 
 namespace App\Http\Controllers;
+
 use Illuminate\Http\Request;
 use App\Models\Menu;
 use App\Models\Order;
 use App\Models\OrderItem;
+use App\Mail\OrderReceiptMail;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 
 class CafeController extends Controller
@@ -14,17 +18,19 @@ class CafeController extends Controller
     {
         return view('index');
     }
-    
+
     public function about()
     {
         return view('about');
     }
+
     public function menu()
     {
         $menus = Menu::all();
         return view('menu', compact('menus'));
     }
-     public function dineIn()
+
+    public function dineIn()
     {
         $menus = Menu::all();
         return view('order.dine-in', compact('menus'));
@@ -34,6 +40,7 @@ class CafeController extends Controller
     {
         $request->validate([
             'customer_name' => 'required|string|max:255',
+            'customer_email' => 'required|email|max:255',
             'table_number' => 'required|integer|min:1|max:12',
             'items' => 'required|array|min:1',
             'items.*.id' => 'required|exists:menus,id',
@@ -42,7 +49,8 @@ class CafeController extends Controller
         ]);
 
         try {
-            return DB::transaction(function () use ($request) {
+            // Jalankan transaksi database
+            $order = DB::transaction(function () use ($request) {
                 // Fetch all menus in the request to calculate price securely on server side
                 $menuIds = collect($request->items)->pluck('id');
                 $menus = Menu::whereIn('id', $menuIds)->get()->keyBy('id');
@@ -53,7 +61,7 @@ class CafeController extends Controller
                 foreach ($request->items as $item) {
                     $menu = $menus->get($item['id']);
                     if (!$menu) {
-                        return response()->json(['success' => false, 'message' => 'Menu tidak ditemukan.'], 404);
+                        throw new \Exception('Menu tidak ditemukan.');
                     }
                     
                     $itemTotal = $menu->price * $item['quantity'];
@@ -75,9 +83,10 @@ class CafeController extends Controller
                     $orderCode = 'BB-' . mt_rand(1000, 9999);
                 }
 
-                $order = Order::create([
+                $newOrder = Order::create([
                     'order_code' => $orderCode,
                     'customer_name' => $request->customer_name,
+                    'customer_email' => $request->customer_email,
                     'table_number' => $request->table_number,
                     'subtotal' => $subtotal,
                     'tax' => $tax,
@@ -87,25 +96,37 @@ class CafeController extends Controller
                 ]);
 
                 foreach ($orderItemsData as $itemData) {
-                    $order->items()->create($itemData);
+                    $newOrder->items()->create($itemData);
                 }
 
-                return response()->json([
-                    'success' => true,
-                    'message' => 'Pesanan berhasil disimpan.',
-                    'order' => [
-                        'order_code' => $order->order_code,
-                        'customer_name' => $order->customer_name,
-                        'table_number' => $order->table_number,
-                        'subtotal' => $order->subtotal,
-                        'tax' => $order->tax,
-                        'total' => $order->total,
-                        'payment_method' => $order->payment_method,
-                        'date' => $order->created_at->translatedFormat('d M Y, H:i'),
-                    ]
-                ]);
+                return $newOrder;
             });
-        } catch (\Exception $e) {
+
+            // Kirim email resi setelah database transaksi sukses committed
+            try {
+                Mail::to($order->customer_email)->send(new OrderReceiptMail($order));
+            } catch (\Throwable $mailException) {
+                // Catat di log saja agar user tidak mendapati error 500 jika SMTP offline
+                Log::warning('Gagal mengirimkan email struk ke ' . $order->customer_email . ': ' . $mailException->getMessage());
+            }
+
+            return response()->json([
+                'success' => true,
+                'message' => 'Pesanan berhasil disimpan.',
+                'order' => [
+                    'order_code' => $order->order_code,
+                    'customer_name' => $order->customer_name,
+                    'customer_email' => $order->customer_email,
+                    'table_number' => $order->table_number,
+                    'subtotal' => $order->subtotal,
+                    'tax' => $order->tax,
+                    'total' => $order->total,
+                    'payment_method' => $order->payment_method,
+                    'date' => $order->created_at->translatedFormat('d M Y, H:i'),
+                ]
+            ]);
+
+        } catch (\Throwable $e) {
             return response()->json([
                 'success' => false,
                 'message' => 'Gagal membuat pesanan: ' . $e->getMessage()
@@ -113,3 +134,5 @@ class CafeController extends Controller
         }
     }
 }
+
+

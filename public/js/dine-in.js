@@ -162,6 +162,7 @@ function updateCartUI() {
 // Mengirimkan data transaksi ke server (Checkout) menggunakan metode HTTP POST
 function processCheckout() {
     const nameInput = document.getElementById('customer-name').value.trim();
+    const emailInput = document.getElementById('customer-email').value.trim();
     const tableSelect = document.getElementById('table-number').value;
     const paymentMethod = document.querySelector('input[name="payment-method"]:checked').value;
     const checkoutBtn = document.getElementById('btn-checkout');
@@ -169,6 +170,10 @@ function processCheckout() {
     // Validasi input nama, nomor meja, dan isi keranjang belanja
     if (!nameInput) {
         alert('Silakan masukkan nama Anda terlebih dahulu!');
+        return;
+    }
+    if (!emailInput) {
+        alert('Silakan masukkan email Anda terlebih dahulu!');
         return;
     }
     if (!tableSelect) {
@@ -204,6 +209,7 @@ function processCheckout() {
         },
         body: JSON.stringify({
             customer_name: nameInput,
+            customer_email: emailInput,
             table_number: parseInt(tableSelect),
             payment_method: paymentMethod,
             items: itemsPayload
@@ -336,6 +342,9 @@ function renderReceipt(order, paymentMethod) {
     // Bersihkan isi keranjang belanja setelah sukses melakukan pemesanan
     cart = [];
     updateCartUI();
+    document.getElementById('customer-name').value = '';
+    document.getElementById('customer-email').value = '';
+    document.getElementById('table-number').value = '';
 }
 
 // Menutup jendela modal resi struk belanja

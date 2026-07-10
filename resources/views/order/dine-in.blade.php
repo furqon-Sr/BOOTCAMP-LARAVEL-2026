@@ -25,6 +25,10 @@
                         <label class="block text-xs font-semibold text-neutral-500 uppercase tracking-wider mb-2">Nama Pemesan</label>
                         <input type="text" id="customer-name" placeholder="Masukkan nama Anda..." class="w-full px-4 py-3 rounded-xl border border-neutral-200 focus:outline-none focus:ring-2 focus:ring-[#20622c]/20 focus:border-[#20622c] transition-all bg-neutral-50/50">
                     </div>
+                                        <div>
+                        <label class="block text-xs font-semibold text-neutral-500 uppercase tracking-wider mb-2">Email Pelanggan</label>
+                        <input type="email" id="customer-email" placeholder="nama@email.com..." class="w-full px-4 py-3 rounded-xl border border-neutral-200 focus:outline-none focus:ring-2 focus:ring-[#20622c]/20 focus:border-[#20622c] transition-all bg-neutral-50/50">
+                    </div>
                     <div>
                         <label class="block text-xs font-semibold text-neutral-500 uppercase tracking-wider mb-2">Pilih Nomor Meja</label>
                         <select id="table-number" class="w-full px-4 py-3 rounded-xl border border-neutral-200 focus:outline-none focus:ring-2 focus:ring-[#20622c]/20 focus:border-[#20622c] transition-all bg-neutral-50/50">
@@ -256,6 +260,6 @@
 </style>
 
 @push('scripts')
-<script src="{{ asset('js/dine-in.js') }}"></script>
+<script src="{{ asset('js/dine-in.js') }}?v={{ time() }}"></script>
 @endpush
 @endsection

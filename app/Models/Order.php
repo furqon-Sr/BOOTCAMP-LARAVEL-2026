@@ -13,6 +13,7 @@ class Order extends Model
     protected $fillable = [
         'order_code',
         'customer_name',
+        'customer_email',
         'table_number',
         'subtotal',
         'tax',
